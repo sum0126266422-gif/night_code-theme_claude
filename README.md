@@ -1,6 +1,12 @@
+<p align="center"><img src=".claude-plugin/icon.png" width="220" alt="night-code: Clawd in a winter hat under the aurora"></p>
+
 # night-code
 
 A winter night for the Claude desktop app.
+
+![The night sky backdrop: code rows, the Milky Way and snowy peaks](docs/sky.png)
+
+*The still backdrop. In the app the aurora, falling snow, shooting stars and the comet move over it on the GPU.*
 
 **The sky**
 - Rows of code step upward in three layers of depth. Once Claude runs shell commands, the code is those commands, credentials masked and reduced to plain characters, kept only on your machine.
@@ -15,6 +21,9 @@ A winter night for the Claude desktop app.
 - While Claude works, two lights chase each other around the message box in aurora colours.
 
 **Clawd** (our own pixel art, in the spirit of Claude's mascot), in a winter hat on the message box:
+
+![Clawd's poses: standing, waving, picked up, parachute, jets home, typing, dizzy, dancing](docs/clawd-poses.png)
+
 - Drag it, fling it: it flies, bounces off the walls, lands in a puff of dust, and gets dizzy after a hard knock.
 - Drop it from high up and it opens a parachute; leave it far away and it flies home on two jets.
 - It waves, wanders, dances now and then, and types on a laptop while Claude works. Every move has a small synthesized sound (see `sounds/make-sounds.mjs`).
