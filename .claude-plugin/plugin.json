@@ -1,8 +1,13 @@
 {
   "name": "night-code",
-  "version": "0.2.0",
-  "description": "Night-sky look with drifting code, a living aurora, snowy peaks and liquid-glass panels, plus a usage overview pane.",
-  "author": { "name": "sum0126266422-gif" },
+  "displayName": "Night code",
+  "version": "0.2.1",
+  "description": "A winter night for the Claude desktop app: a living aurora, comets, snowy peaks, code rain from your commands, and Clawd you can drag around.",
+  "author": { "name": "sum0126266422-gif", "url": "https://github.com/sum0126266422-gif" },
+  "homepage": "https://github.com/sum0126266422-gif/night-theme-claude",
+  "repository": "https://github.com/sum0126266422-gif/night-theme-claude",
   "license": "MIT",
+  "keywords": ["theme", "aurora", "night", "pixel-art", "clawd"],
+  "icon": "./.claude-plugin/icon.png",
   "types": "./types/index.d.ts"
 }

@@ -1,11 +1,18 @@
 {
   "name": "night-code",
-  "owner": { "name": "sum0126266422-gif" },
+  "owner": { "name": "sum0126266422-gif", "url": "https://github.com/sum0126266422-gif" },
+  "metadata": { "description": "A winter night theme for the Claude desktop app." },
   "plugins": [
     {
       "name": "night-code",
       "source": "./",
-      "description": "Night-sky look with slow code rain, aurora and a snowy ridge, plus a usage overview pane."
+      "version": "0.2.1",
+      "description": "A winter night for the Claude desktop app: a living aurora, comets, snowy peaks, code rain from your commands, and Clawd you can drag around.",
+      "author": { "name": "sum0126266422-gif", "url": "https://github.com/sum0126266422-gif" },
+      "homepage": "https://github.com/sum0126266422-gif/night-theme-claude",
+      "license": "MIT",
+      "category": "design",
+      "keywords": ["theme", "aurora", "night", "pixel-art", "clawd"]
     }
   ]
 }
