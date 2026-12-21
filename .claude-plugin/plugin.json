@@ -1,6 +1,8 @@
 {
   "name": "night-code",
-  "version": "0.1.0",
-  "description": "Night-sky look with slow code rain, aurora and a snowy ridge, plus a usage overview pane.",
+  "version": "0.2.0",
+  "description": "Night-sky look with drifting code, a living aurora, snowy peaks and liquid-glass panels, plus a usage overview pane.",
+  "author": { "name": "sum0126266422-gif" },
+  "license": "MIT",
   "types": "./types/index.d.ts"
 }

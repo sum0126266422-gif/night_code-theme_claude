@@ -3,33 +3,88 @@ import type { EngineInterface, Register, ThemeSetArgs } from 'claude-code'
 
 import type { Range, Tab } from '../types'
 import { makeColors } from './make-colors.js'
-import { SCENE } from './scene.js'
+import { buildScene } from './scene.js'
 
 // ---- the look -------------------------------------------------------------
 
 const { theme, problems } = makeColors({
   label: 'Night code',
   only: 'dark',
-  roles: { accent: '#4f9cf5', success: '#4fc98f', warning: '#e8b04b', danger: '#ef6b6b', pro: '#a78bfa' },
+  roles: { accent: '#6aa8ff', success: '#4fd39a', warning: '#e8b04b', danger: '#f07178', pro: '#a990ff' },
   dark: {
     gray: {
       anchors: {
-        'surface-0': '#0a0d14',
-        'surface-1': '#0f131c',
-        'surface-2': '#141925',
-        'surface-3': '#171d29',
-        'text-primary': '#e6ebf2',
-        'text-secondary': '#bcc5d3',
-        'text-muted': '#8f9aab',
+        'surface-0': '#080c14',
+        'surface-1': '#0d1320',
+        'surface-2': '#121a29',
+        'surface-3': '#151d2d',
+        'text-primary': '#e8eef7',
+        'text-secondary': '#bfcadb',
+        'text-muted': '#8f9cb1',
       },
     },
   },
 })
 
-const LOOK: ThemeSetArgs = {
+// The night stays clear across the window: the glass over it is barely there.
+// The scene itself is a little darker down the middle, where the words are.
+const GROUND: ThemeSetArgs = {
   colors: theme,
   overrideColorScheme: 'dark',
-  backdrop: { scene: 'night-code' },
+  backdrop: { scene: 'night-code', glass: { blur: 4, tint: '#0b1424', opacity: 0.06 } },
+}
+
+// Your messages as liquid-glass bubbles: a lit upper edge, a hairline rim,
+// a soft shadow under them. Near-opaque so the words stay crisp over the scene.
+// Turned on from the speaker in the session's title bar: wind over snow, a
+// rare far-off chime, and soft bell cues.
+const SOUND: ThemeSetArgs['sound'] = {
+  ambience: {
+    layers: [
+      { wave: 'pink', drone: true, gain: 0.16, filter: { type: 'lowpass', hz: 520 }, tremolo: { hz: 0.07, depth: 0.55 } },
+      { wave: 'white', drone: true, gain: 0.05, filter: { type: 'bandpass', hz: 1800 }, tremolo: { hz: 0.11, depth: 0.7 } },
+      { wave: 'bell', notes: ['E6', 'G6', 'B6', 'D7', 'A6'], scatter: 0.05, gain: 0.07, attack: 0.01, release: 2.5 },
+    ],
+    reverb: 0.6,
+  },
+  cues: {
+    send: { layers: [{ wave: 'bell', notes: ['G5', 'D6'], step: 0.07, gain: 0.3, release: 0.6 }], reverb: 0.3 },
+    tool: { layers: [{ wave: 'triangle', notes: ['B6'], gain: 0.08, release: 0.06 }] },
+    done: { layers: [{ wave: 'bell', notes: ['C6', 'E6', 'G6', 'C7'], step: 0.09, gain: 0.3, release: 1.2 }], reverb: 0.45 },
+    ask: { layers: [{ wave: 'bell', notes: ['E6', 'A6'], step: 0.12, gain: 0.26, release: 0.8 }], reverb: 0.35 },
+    error: { layers: [{ wave: 'sine', notes: ['A3', 'F3'], step: 0.12, gain: 0.3, release: 0.4 }] },
+    click: { layers: [{ wave: 'triangle', notes: ['A6'], gain: 0.07, release: 0.04 }] },
+  },
+}
+
+const LOOK: ThemeSetArgs = {
+  ...GROUND,
+  sound: SOUND,
+  style: {
+    Heading: { color: '#e3ecfb', fontWeight: 'semibold' },
+    UserMessage: {
+      color: '#eef3fb',
+      backgroundColor: '#1a2335',
+      fill: {
+        gradient: {
+          stops: [
+            { at: 0, color: '#3a4c72' },
+            { at: 0.18, color: '#24304a' },
+            { at: 0.6, color: '#1a2336' },
+            { at: 1, color: '#18203a' },
+          ],
+          angle: 170,
+        },
+      },
+      borderColor: '#ffffff33',
+      borderWidth: 1,
+      radius: 20,
+      paddingX: 16,
+      paddingY: 11,
+      shadow: { x: 0, y: 10, blur: 28, color: '#00000073' },
+    },
+    ToolUse: { color: '#b9c8dd', backgroundColor: '#121a28', radius: 10, paddingX: 10, borderColor: '#ffffff14', borderWidth: 1 },
+  },
 }
 
 // ---- usage records, kept across sessions -----------------------------------
@@ -44,6 +99,35 @@ type Day = {
   mo: Record<string, number> // tokens by model
 }
 type Stats = { sessions: number[]; days: Record<string, Day> }
+
+// The sky's code is the commands Claude has run: credentials masked first, then
+// cleaned down to plain characters, kept on this machine only (the plugin's store).
+const COMMANDS_KEY = 'commands-v1'
+let scene = buildScene([])
+
+async function loadCommands($: EngineInterface): Promise<string[]> {
+  const list = (await $.store.get(COMMANDS_KEY)) as string[] | undefined
+  return Array.isArray(list) ? list : []
+}
+
+async function remember($: EngineInterface, command: string): Promise<void> {
+  const masked = await $.session.redact(command.slice(0, 4000))
+  const lines = masked
+    .split(/\r?\n/)
+    .map(line => line.trim())
+    .filter(line => line.length > 2)
+    .slice(0, 6)
+  if (lines.length === 0) return
+  const list = [...(await loadCommands($)), ...lines].slice(-90)
+  await $.store.set(COMMANDS_KEY, list)
+  scene = buildScene(list)
+  $.ui.invalidate('ui.render')
+}
+
+// Whether Claude is working, for the thinking lights around the message box.
+let isThinking = false
+
+const SOUNDS = new Set(['hop', 'land', 'grab', 'toss', 'bonk', 'heart', 'wave', 'dance', 'chute', 'rocket'])
 
 const KEY = 'stats-v1'
 const PANE = 'night-code-overview'
@@ -130,31 +214,6 @@ function summarize(stats: Stats, which: Range, now: number) {
   return { ...sum, favorite, models }
 }
 
-const WEEKS = 20
-const CELL = 12
-const STEP = 15
-const SHADES = ['#1a2131', '#1d3a5f', '#2563a8', '#3b82f6', '#8cc8ff']
-
-function heatmap(stats: Stats, now: number): string {
-  const today = new Date(now)
-  const end = now + (6 - today.getDay()) * 86400000 // the Saturday of this week
-  const start = end - (WEEKS * 7 - 1) * 86400000
-  let max = 0
-  for (const day of Object.values(stats.days)) max = Math.max(max, day.t)
-  const cells: string[] = []
-  for (let i = 0; i < WEEKS * 7; i++) {
-    const ms = start + i * 86400000
-    if (ms > now) continue
-    const t = stats.days[dateKey(ms)]?.t ?? 0
-    const level = t === 0 || max === 0 ? 0 : Math.min(4, 1 + Math.floor((t / max) * 3.999))
-    const x = Math.floor(i / 7) * STEP
-    const y = (i % 7) * STEP
-    cells.push(`<rect x="${x}" y="${y}" width="${CELL}" height="${CELL}" rx="2" fill="${SHADES[level]}"/>`)
-  }
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WEEKS * STEP} ${7 * STEP}">${cells.join('')}</svg>`
-}
-
 // ---- hooks ----------------------------------------------------------------
 
 export const register: Register = on => {
@@ -163,10 +222,25 @@ export const register: Register = on => {
     if (unpainted !== undefined) {
       $.ui.toast(unpainted)
     }
-    const set = await $.theme.set(LOOK)
+    // Try the whole look, then without sound, then without the message styles.
+    let set
+    try {
+      set = await $.theme.set(LOOK)
+    } catch (error) {
+      $.ui.log(String(error))
+      try {
+        set = await $.theme.set({ ...LOOK, sound: undefined })
+      } catch (again) {
+        $.ui.log(String(again))
+        set = await $.theme.set(GROUND)
+      }
+    }
     if (!set.isDrawn) {
       $.ui.status(set.reason)
     }
+
+
+    scene = buildScene(await loadCommands($))
 
     // Count this session once, even across reloads of the mod.
     const { startedAt } = await $.session.usage()
@@ -180,8 +254,8 @@ export const register: Register = on => {
       })
     }
 
+    // The overview opens on demand only: /overview.
     await $.command.register({ name: 'overview', description: 'Show the usage overview pane' })
-    void $.ui.open({ id: PANE, title: 'Overview' })
 
     return next(e)
   })
@@ -190,6 +264,37 @@ export const register: Register = on => {
     await $.ui.open({ id: PANE, title: 'Overview' })
 
     return { text: 'Overview opened.' }
+  })
+
+  // Each shell command Claude runs joins the code in the sky.
+  on('tool.call', async ($, e, next) => {
+    // Bash or PowerShell, whichever this machine's sessions have.
+    const tool = e.tool as string
+    const command = (e as { command?: unknown }).command
+    if ((tool === 'Bash' || tool === 'PowerShell') && typeof command === 'string') {
+      void remember($, command).catch(() => undefined)
+    }
+
+    return next(e)
+  })
+
+  // The thinking lights: on when the main conversation's turn starts, off when it ends.
+  on('turn.start', async ($, e, next) => {
+    if (e.agentId === undefined && !isThinking) {
+      isThinking = true
+      $.ui.invalidate('ui.render')
+    }
+
+    return next(e)
+  })
+
+  on('turn.complete', async ($, e, next) => {
+    if (e.agentId === undefined && isThinking) {
+      isThinking = false
+      $.ui.invalidate('ui.render')
+    }
+
+    return next(e)
   })
 
   on('prompt.submit', async ($, e, next) => {
@@ -219,6 +324,44 @@ export const register: Register = on => {
     return response
   })
 
+  // Clawd stands on the message box's top edge; clawd.tsx draws it and runs
+  // its little world on the surface, so it answers the pointer with no round trip.
+  on('ui.render', { component: 'BesidePrompt' }, ($, e, next) => {
+    if (e.surface !== 'desktop' || e.props.floatRows < 12 || e.props.floatColumns < 30) {
+      return next(e)
+    }
+    const { Box, Client } = $.ui.resolve(e)
+    // All the room the app gives a float: the full width of the chat pane, and a
+    // strip above the message box (14 rows on Desktop). Blank parts pass the
+    // pointer on, so the conversation stays usable.
+    const columns = Math.min(e.props.floatColumns, 220)
+    const rows = Math.min(e.props.floatRows, 90)
+
+    return (
+      <Box width={0}>
+        <Box position="absolute" anchor="above" right={0}>
+          <Client key="clawd" module="./clawd.tsx" width={columns} height={rows} props={{ working: e.props.isWorking, columns, rows }} />
+        </Box>
+      </Box>
+    )
+  })
+
+  // Clawd's sounds: it posts a name, the hooks module plays the file.
+  on('ui.message', async ($, e, next) => {
+    const data = e.data as { sfx?: string; then?: string } | null
+    const name = data?.sfx
+    if (e.module.endsWith('clawd.tsx') && name !== undefined && SOUNDS.has(name)) {
+      void $.audio.play({ asset: `sounds/${name}.wav` }, { gain: 0.6 }).catch(() => undefined)
+      const then = data?.then
+      if (then !== undefined && SOUNDS.has(then)) {
+        $.clock.after(110, () => void $.audio.play({ asset: `sounds/${then}.wav` }, { gain: 0.5 }).catch(() => undefined))
+      }
+      return {}
+    }
+
+    return next(e)
+  })
+
   on('ui.render', { component: 'Backdrop' }, ($, e, next) => {
     if ((e.surface !== 'desktop' && e.surface !== 'mobile') || e.props.scene !== 'night-code') {
       return next(e)
@@ -226,40 +369,38 @@ export const register: Register = on => {
     const { Shader, Svg } = $.ui.resolve(e)
 
     return (
-      <Shader module="./glow.ts">
-        <Svg source={SCENE} alt="A night sky with slow rows of code, an aurora and a snowy ridge" isInteractive />
+      <Shader module="./glow.ts" values={{ working: isThinking ? 1 : 0 }}>
+        <Svg source={scene} alt="A night sky with drifting code, an aurora over snowy peaks and a moon" isInteractive />
       </Shader>
     )
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { Box, Button, Text } = $.ui.resolve(e)
-    let heat = null
-    if (e.surface === 'desktop' || e.surface === 'mobile') {
-      const { Svg } = $.ui.resolve(e)
-      heat = <Svg source={heatmap(await load($), await $.clock.now())} alt="Token use per day over the last 20 weeks" />
-    }
     await read($, rev) // redraw whenever the figures change
     const which = await read($, range)
     const view = await read($, tab)
     const now = await $.clock.now()
-    const stats = await load($)
-    const s = summarize(stats, which, now)
+    const s = summarize(await load($), which, now)
     const hit = s.ci === 0 ? '—' : `${((s.cr / s.ci) * 100).toFixed(1)}%`
     const mainShare = s.t === 0 ? 0 : Math.round(((s.t - s.ta) / s.t) * 100)
     const tao = s.t / 7600 // the Tao Te Ching, roughly, in tokens
+    const wide = (e.viewport?.columns ?? 80) >= 70
+    const cardWidth = wide ? '31%' : '47%'
 
+    // A card as the original has it: a small dim label over a large value.
     const card = (label: string, value: string, sub?: string) => (
-      <Box key={label} flexDirection="column" borderStyle="round" paddingX="sm" paddingY="xs" flexGrow={1} flexShrink={1} width="33%">
-        <Text dimColor>{label}</Text>
-        <Text bold>{value}</Text>
-        {sub !== undefined && <Text dimColor>{sub}</Text>}
+      <Box key={label} flexDirection="column" borderStyle="round" paddingX="sm" paddingY="xs" width={cardWidth} flexGrow={1}>
+        <Text dimColor size="caption" wrap="truncate-end">{label}</Text>
+        <Text weight="semibold" size="heading" wrap="truncate-end">{value}</Text>
+        {sub !== undefined && <Text dimColor size="caption" wrap="truncate-end">{sub}</Text>}
       </Box>
     )
+    // A segmented control: the chosen one sits in a filled pill.
     const chip = <T extends string>(id: T, current: T, label: string, pick: () => unknown) =>
       id === current ? (
-        <Box key={id} borderStyle="round" paddingX="sm">
-          <Text bold>{label}</Text>
+        <Box key={id} backgroundColor="#1d2638" paddingX="sm">
+          <Text weight="semibold">{label}</Text>
         </Box>
       ) : (
         <Button key={id} label={label} onPress={pick} />
@@ -271,14 +412,20 @@ export const register: Register = on => {
       body = (
         <Box flexDirection="column" gap="xs">
           {rows.length === 0 && <Text dimColor>No model calls yet.</Text>}
-          {rows.map(([model, t]) => (
-            <Box key={model} justifyContent="space-between">
-              <Text>{prettyModel(model)}</Text>
-              <Text dimColor>
-                {short(t)} · {s.t === 0 ? 0 : Math.round((t / s.t) * 100)}%
-              </Text>
-            </Box>
-          ))}
+          {rows.map(([model, t]) => {
+            const share = s.t === 0 ? 0 : Math.round((t / s.t) * 100)
+            return (
+              <Box key={model} flexDirection="column">
+                <Box justifyContent="space-between">
+                  <Text>{prettyModel(model)}</Text>
+                  <Text dimColor>{short(t)} · {share}%</Text>
+                </Box>
+                <Box backgroundColor="promptBorder" height={0.3}>
+                  <Box backgroundColor="suggestion" width={`${share}%`} height={0.3} />
+                </Box>
+              </Box>
+            )
+          })}
         </Box>
       )
     } else if (view === 'quotas') {
@@ -296,9 +443,7 @@ export const register: Register = on => {
               <Box backgroundColor="promptBorder" height={0.3}>
                 <Box backgroundColor="suggestion" width={`${Math.min(100, Math.round(limit.percentUsed))}%`} height={0.3} />
               </Box>
-              {limit.resetsAt !== undefined && (
-                <Text dimColor>Resets {new Date(limit.resetsAt).toLocaleString()}</Text>
-              )}
+              {limit.resetsAt !== undefined && <Text dimColor size="caption">Resets {new Date(limit.resetsAt).toLocaleString()}</Text>}
             </Box>
           ))}
         </Box>
@@ -306,21 +451,18 @@ export const register: Register = on => {
     } else {
       body = (
         <Box flexDirection="column" gap="sm">
-          <Box gap="sm">
+          <Box flexDirection="row" flexWrap="wrap" gap="sm">
             {card('Sessions', String(s.s))}
             {card('Messages', String(s.m))}
             {card('Total tokens', short(s.t), s.t === 0 ? undefined : `Main ${mainShare}% · Agents ${100 - mainShare}%`)}
-          </Box>
-          <Box gap="sm">
             {card('Active days', String(s.active))}
             {card('Cache Hit Rate', hit, 'Local only')}
             {card('Favorite model', s.favorite === undefined ? '—' : prettyModel(s.favorite))}
           </Box>
-          {heat}
-          <Text dimColor>
+          <Text dimColor size="caption">
             {s.t === 0
               ? 'Counting starts now.'
-              : `You've used ~${tao >= 10 ? Math.round(tao) : tao.toFixed(1)}× the tokens in Tao Te Ching.`}
+              : `You've used ~${tao >= 10 ? Math.round(tao).toLocaleString() : tao.toFixed(1)}× the tokens in Tao Te Ching.`}
           </Text>
         </Box>
       )
@@ -328,7 +470,7 @@ export const register: Register = on => {
 
     return (
       <Box flexDirection="column" gap="sm">
-        <Box justifyContent="space-between" alignItems="center">
+        <Box flexDirection="row" flexWrap="wrap" justifyContent="space-between" alignItems="center" rowGap="xs">
           <Box gap="xs" alignItems="center">
             {chip('overview', view, 'Overview', () => update($, tab, () => 'overview'))}
             {chip('models', view, 'Models', () => update($, tab, () => 'models'))}
