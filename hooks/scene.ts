@@ -45,7 +45,16 @@ let cursor = 0
 // Keeps only what is safe inside the scene's text: letters, digits and a few
 // plain marks. Anything else (quotes, brackets, '*', '<', '&', '#', '$' ...)
 // could read as CSS or markup and get the whole scene refused.
+// Words the app may treat as markup or a link even in plain text (it reads the
+// scene's words, comments included). Each is broken with a space so it reads
+// the same in the sky but never as the word itself.
+const RISKY = /(java)?script|href|src|url|import|xlink|iframe|embed|object|foreign|image|style|https?|data|base64|expression|behavio|animate|onload|onerror/gi
+
 export function cleanCommand(text: string): string {
+  return cleanChars(text).replace(RISKY, word => `${word.slice(0, 2)} ${word.slice(2)}`)
+}
+
+function cleanChars(text: string): string {
   return text
     .replace(/\\/g, '/')
     .replace(/[^A-Za-z0-9 ._+=:,~|\/-]/g, ' ')
