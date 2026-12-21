@@ -1,0 +1,11 @@
+{
+  "name": "night-code",
+  "owner": { "name": "sum0126266422-gif" },
+  "plugins": [
+    {
+      "name": "night-code",
+      "source": "./",
+      "description": "Night-sky look with slow code rain, aurora and a snowy ridge, plus a usage overview pane."
+    }
+  ]
+}

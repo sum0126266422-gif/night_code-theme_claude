@@ -1,0 +1,6 @@
+{
+  "name": "night-code",
+  "version": "0.1.0",
+  "description": "Night-sky look with slow code rain, aurora and a snowy ridge, plus a usage overview pane.",
+  "types": "./types/index.d.ts"
+}
