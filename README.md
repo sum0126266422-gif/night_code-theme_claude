@@ -13,7 +13,7 @@ Usage is counted from the moment the plugin is installed.
 At the prompt of a terminal session:
 
 ```
-/plugin install night-code --marketplace sum0126266422-gif/night-code
+/plugin install night-code --marketplace sum0126266422-gif/night-theme-claude
 ```
 
 Answer `y` to add the marketplace, then pick a scope.
@@ -21,7 +21,7 @@ Answer `y` to add the marketplace, then pick a scope.
 From a shell:
 
 ```
-claude plugin install night-code --marketplace sum0126266422-gif/night-code
+claude plugin install night-code --marketplace sum0126266422-gif/night-theme-claude
 ```
 
 Turn it off or on again from the app's plugin list.
