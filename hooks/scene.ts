@@ -263,9 +263,9 @@ function range(base: number, height: number, peaks: number, cap: number, rock: s
 // ---- the whole picture ---------------------------------------------------------
 
 function build(): string {
-  const far = layer(40, 25, 95, false)
-  const mid = layer(34, 30, 80, true)
-  const near = sides(32, 32)
+  const far = layer(25, 40, 70, false)
+  const mid = layer(25, 40, 60, true)
+  const near = sides(20, 50)
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">
 <style>
@@ -276,12 +276,12 @@ function build(): string {
 .r0{fill-opacity:.55}.r1{fill-opacity:.75}.r2{fill-opacity:.9}.r3{fill-opacity:1}
 .g{fill:#d9f1ff;fill-opacity:1}
 .mw{fill:#e6eeff;opacity:.45}
-.up1{animation:up1 48s steps(40) infinite}
-.up2{animation:up2 27.2s steps(34) -0.3s infinite}
-.up3{animation:up3 19.2s steps(32) -0.45s infinite}
+.up1{animation:up1 30s steps(25) infinite}
+.up2{animation:up2 20s steps(25) -0.3s infinite}
+.up3{animation:up3 12s steps(20) -0.45s infinite}
 @keyframes up1{from{transform:translateY(0)}to{transform:translateY(-1000px)}}
-@keyframes up2{from{transform:translateY(0)}to{transform:translateY(-1020px)}}
-@keyframes up3{from{transform:translateY(0)}to{transform:translateY(-1024px)}}
+@keyframes up2{from{transform:translateY(0)}to{transform:translateY(-1000px)}}
+@keyframes up3{from{transform:translateY(0)}to{transform:translateY(-1000px)}}
 </style>
 <defs>
 <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
